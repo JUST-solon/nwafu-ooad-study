@@ -76,6 +76,73 @@
       .replace(/`([^`]+)`/g, '<code style="background:rgba(99,102,241,0.12);padding:1px 5px;border-radius:4px;font-family:Consolas,monospace;font-size:0.92em;">$1</code>');
   }
 
+  function escapeAttr(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function getChapterFigures(ch) {
+    const out = [];
+    const seen = new Set();
+    if (ch && Array.isArray(ch.points)) {
+      ch.points.forEach((pt) => {
+        if (pt && typeof pt === "object" && Array.isArray(pt.figures)) {
+          pt.figures.forEach((f) => {
+            if (f && f.src && !seen.has(f.src)) {
+              seen.add(f.src);
+              out.push(f);
+            }
+          });
+        }
+      });
+    }
+    if (ch && Array.isArray(ch.diagrams)) {
+      ch.diagrams.forEach((d) => {
+        if (d && d.src && !seen.has(d.src)) {
+          seen.add(d.src);
+          out.push(d);
+        }
+      });
+    }
+    return out;
+  }
+
+  function formatWalkthrough(text) {
+    if (!text) return "";
+    const cleaned = String(text).replace(/^看图要点[：:]\s*/, "");
+    return `<span class="kp-walk-tag">📌 结合图解</span>${formatRichText(cleaned)}`;
+  }
+
+  function renderPointItem(pt) {
+    const isObj = pt && typeof pt === "object";
+    const text = isObj ? (pt.text || "") : String(pt || "");
+    const figs = isObj && Array.isArray(pt.figures) ? pt.figures : [];
+    const figsHtml = figs.length
+      ? `<div class="kp-fig-group cols-${figs.length === 1 ? "1" : "2"}">${figs
+          .map(
+            (f) =>
+              `<figure class="kp-inline-fig" data-fig-src="${escapeAttr(f.src)}" title="点击放大查看课件原图：${escapeAttr(f.label)}">` +
+              `<div class="kp-fig-canvas">` +
+              `<img src="${escapeAttr(f.src)}" alt="${escapeAttr(f.label)}" loading="lazy" />` +
+              `<span class="ch-diag-zoom">🔍 点击放大</span>` +
+              `</div>` +
+              `<figcaption class="kp-fig-cap">` +
+              `<div class="kp-fig-head">` +
+              `<span class="kp-fig-title">🖼️ ${formatRichText(f.label)}</span>` +
+              (f.source ? `<span class="kp-fig-src">${formatRichText(f.source)}</span>` : "") +
+              `</div>` +
+              (f.walkthrough ? `<div class="kp-fig-walk">${formatWalkthrough(f.walkthrough)}</div>` : "") +
+              `</figcaption>` +
+              `</figure>`
+          )
+          .join("")}</div>`
+      : "";
+    return `<li class="kp-pt-item${figs.length ? " has-figs" : ""}"><div class="kp-pt-text">${formatRichText(text)}</div>${figsHtml}</li>`;
+  }
+
   function initTheme() {
     document.documentElement.setAttribute("data-theme", state.theme);
     document.getElementById("themeToggle").textContent = state.theme === "dark" ? "☀️" : "🌙";
@@ -208,29 +275,7 @@
       const mCnt = chQs.filter((q) => state.mastered.includes(q.id)).length;
       const pct = chQs.length ? Math.round((mCnt / chQs.length) * 100) : 0;
 
-      const diagList = Array.isArray(ch.diagrams) ? ch.diagrams : [];
-      const diagHtml = diagList.length ? `
-        <div class="chapter-diagrams-box">
-          <div class="ch-diag-head">
-            <span class="ch-diag-title">🖼️ 本章课件核心图解（${diagList.length} 张 · 点击放大 / 键盘 ← → 翻页）</span>
-            <button class="btn-ghost-sm" data-act="openAllDiags">🔍 全屏幻灯片看图</button>
-          </div>
-          <div class="ch-diag-grid">
-            ${diagList.map((d, di) => `
-              <div class="ch-diag-card" data-diag-idx="${di}" title="点击放大查看：${d.label}">
-                <div class="ch-diag-thumb">
-                  <img src="${d.src}" alt="${d.label}" loading="lazy" />
-                  <span class="ch-diag-zoom">🔍 放大</span>
-                </div>
-                <div class="ch-diag-cap">
-                  <span class="ch-diag-name">${d.label}</span>
-                  ${d.source ? `<span class="ch-diag-src">${d.source}</span>` : ""}
-                </div>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      ` : "";
+      const chapterFigs = getChapterFigures(ch);
 
       const card = document.createElement("div");
       card.className = `chapter-card ${highlightChapterId === ch.id ? "highlight" : ""}`;
@@ -244,7 +289,7 @@
                 <div class="chapter-title">${ch.code} · ${ch.title}</div>
               </div>
               <div class="badges">
-                ${diagList.length ? `<span class="badge type">🖼️ ${diagList.length} 图</span>` : ""}
+                ${chapterFigs.length ? `<span class="badge type">🖼️ 图文嵌入 · ${chapterFigs.length} 图</span>` : ""}
                 <span class="badge paper">配套 ${chQs.length} 题</span>
               </div>
             </div>
@@ -257,10 +302,9 @@
             </div>
           ` : ""}
         </div>
-        ${diagHtml}
         <div class="kp-box">
           <ul class="kp-list">
-            ${ch.points.map((pt) => `<li>${formatRichText(pt)}</li>`).join("")}
+            ${ch.points.map((pt) => renderPointItem(pt)).join("")}
           </ul>
         </div>
         <div class="chapter-actions">
@@ -270,6 +314,11 @@
           <button class="btn-outline" style="padding:7px 14px;font-size:13px;" data-act="flashcard" ${chQs.length === 0 ? "disabled" : ""}>
             🗂️ 本章闪卡
           </button>
+          ${chapterFigs.length ? `
+            <button class="btn-outline" style="padding:7px 14px;font-size:13px;" data-act="openAllDiags">
+              🖼️ 幻灯片看图 (${chapterFigs.length}张)
+            </button>
+          ` : ""}
           <a class="pdf-link-btn" href="${ch.pdfAsset}" target="_blank" rel="noopener">
             📄 打开原版 PDF 课件
           </a>
@@ -287,15 +336,16 @@
         });
       }
 
-      if (diagList.length) {
+      if (chapterFigs.length) {
         const openAllBtn = card.querySelector('[data-act="openAllDiags"]');
         if (openAllBtn) {
-          openAllBtn.addEventListener("click", () => openLightbox(diagList, 0));
+          openAllBtn.addEventListener("click", () => openLightbox(chapterFigs, 0));
         }
-        card.querySelectorAll(".ch-diag-card").forEach((el) => {
+        card.querySelectorAll(".kp-inline-fig").forEach((el) => {
           el.addEventListener("click", () => {
-            const idx = parseInt(el.dataset.diagIdx, 10) || 0;
-            openLightbox(diagList, idx);
+            const src = el.dataset.figSrc;
+            const idx = Math.max(0, chapterFigs.findIndex((f) => f.src === src));
+            openLightbox(chapterFigs, idx);
           });
         });
       }
@@ -591,14 +641,14 @@
       }
     }
 
-    // Inline Knowledge Point Drawer (now WITH chapter UML slide diagrams!)
+    // Inline Knowledge Point Drawer (embedded inline text + figures!)
     let kpHtml = "";
+    const chFigs = ch ? getChapterFigures(ch) : [];
     if (ch) {
-      const chDiags = Array.isArray(ch.diagrams) ? ch.diagrams : [];
       kpHtml = `
         <div style="margin-top:14px;">
           <button class="btn-ghost-sm" id="btnToggleKp">
-            ${isKpOpen ? "🔼 收起对应课件图解与知识点" : `💡 查看对应课件图解与知识点（${ch.code} ${ch.title}${chDiags.length ? ` · ${chDiags.length}图` : ""}）`}
+            ${isKpOpen ? "🔼 收起对应课件图文精讲" : `💡 查看对应课件图文精讲（${ch.code} ${ch.title}${chFigs.length ? ` · 含 ${chFigs.length} 张嵌入式图解` : ""}）`}
           </button>
         </div>
       `;
@@ -606,24 +656,15 @@
         kpHtml += `
           <div class="kp-drawer">
             <div class="kp-drawer-head">
-              <div class="kp-drawer-title">📚 ${ch.code} · ${ch.title}</div>
+              <div class="kp-drawer-title">📚 ${ch.code} · ${ch.title}（图文嵌入精讲）</div>
               <div class="kp-drawer-links">
+                ${chFigs.length ? `<button class="pdf-link-btn" id="btnDrawerAllDiags">🖼️ 幻灯片看图 (${chFigs.length})</button>` : ""}
                 <button class="pdf-link-btn" id="btnJumpChapter">前往本章精讲</button>
                 <a class="pdf-link-btn" href="${ch.pdfAsset}" target="_blank" rel="noopener">📄 打开原版 PDF</a>
               </div>
             </div>
-            ${chDiags.length ? `
-              <div class="drawer-diag-strip">
-                ${chDiags.map((d, di) => `
-                  <div class="drawer-diag-item" data-drawer-diag="${di}" title="点击放大：${d.label}">
-                    <img src="${d.src}" alt="${d.label}" loading="lazy" />
-                    <span>${d.label}</span>
-                  </div>
-                `).join("")}
-              </div>
-            ` : ""}
             <ul class="kp-list">
-              ${ch.points.map((pt) => `<li>${formatRichText(pt)}</li>`).join("")}
+              ${ch.points.map((pt) => renderPointItem(pt)).join("")}
             </ul>
           </div>
         `;
@@ -673,11 +714,16 @@
       });
     }
 
-    if (ch && Array.isArray(ch.diagrams) && ch.diagrams.length) {
-      stage.querySelectorAll(".drawer-diag-item").forEach((el) => {
+    if (ch && chFigs.length) {
+      const drawerAllBtn = document.getElementById("btnDrawerAllDiags");
+      if (drawerAllBtn) {
+        drawerAllBtn.addEventListener("click", () => openLightbox(chFigs, 0));
+      }
+      stage.querySelectorAll(".kp-inline-fig").forEach((el) => {
         el.addEventListener("click", () => {
-          const di = parseInt(el.dataset.drawerDiag, 10) || 0;
-          openLightbox(ch.diagrams, di);
+          const src = el.dataset.figSrc;
+          const idx = Math.max(0, chFigs.findIndex((f) => f.src === src));
+          openLightbox(chFigs, idx);
         });
       });
     }
@@ -939,7 +985,13 @@
     if (!lbImages.length) return;
     const item = lbImages[lbIdx];
     document.getElementById("lbImg").src = item.src;
-    document.getElementById("lbCaption").textContent = `${item.label} (${lbIdx + 1} / ${lbImages.length})`;
+    const capEl = document.getElementById("lbCaption");
+    const head = `${item.label} (${lbIdx + 1} / ${lbImages.length})${item.source ? ` · ${item.source}` : ""}`;
+    if (item.walkthrough) {
+      capEl.innerHTML = `<div class="lb-cap-title">${formatRichText(head)}</div><div class="lb-cap-walk">${formatWalkthrough(item.walkthrough)}</div>`;
+    } else {
+      capEl.textContent = head;
+    }
     document.getElementById("lbPrev").style.display = lbImages.length > 1 ? "block" : "none";
     document.getElementById("lbNext").style.display = lbImages.length > 1 ? "block" : "none";
   }
