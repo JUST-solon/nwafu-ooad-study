@@ -208,6 +208,30 @@
       const mCnt = chQs.filter((q) => state.mastered.includes(q.id)).length;
       const pct = chQs.length ? Math.round((mCnt / chQs.length) * 100) : 0;
 
+      const diagList = Array.isArray(ch.diagrams) ? ch.diagrams : [];
+      const diagHtml = diagList.length ? `
+        <div class="chapter-diagrams-box">
+          <div class="ch-diag-head">
+            <span class="ch-diag-title">🖼️ 本章课件核心图解（${diagList.length} 张 · 点击放大 / 键盘 ← → 翻页）</span>
+            <button class="btn-ghost-sm" data-act="openAllDiags">🔍 全屏幻灯片看图</button>
+          </div>
+          <div class="ch-diag-grid">
+            ${diagList.map((d, di) => `
+              <div class="ch-diag-card" data-diag-idx="${di}" title="点击放大查看：${d.label}">
+                <div class="ch-diag-thumb">
+                  <img src="${d.src}" alt="${d.label}" loading="lazy" />
+                  <span class="ch-diag-zoom">🔍 放大</span>
+                </div>
+                <div class="ch-diag-cap">
+                  <span class="ch-diag-name">${d.label}</span>
+                  ${d.source ? `<span class="ch-diag-src">${d.source}</span>` : ""}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : "";
+
       const card = document.createElement("div");
       card.className = `chapter-card ${highlightChapterId === ch.id ? "highlight" : ""}`;
       card.id = `card-${ch.id}`;
@@ -220,6 +244,7 @@
                 <div class="chapter-title">${ch.code} · ${ch.title}</div>
               </div>
               <div class="badges">
+                ${diagList.length ? `<span class="badge type">🖼️ ${diagList.length} 图</span>` : ""}
                 <span class="badge paper">配套 ${chQs.length} 题</span>
               </div>
             </div>
@@ -232,6 +257,7 @@
             </div>
           ` : ""}
         </div>
+        ${diagHtml}
         <div class="kp-box">
           <ul class="kp-list">
             ${ch.points.map((pt) => `<li>${formatRichText(pt)}</li>`).join("")}
@@ -258,6 +284,19 @@
       if (artBtn && ch.artPlate) {
         artBtn.addEventListener("click", () => {
           openLightbox([ch.artPlate], 0);
+        });
+      }
+
+      if (diagList.length) {
+        const openAllBtn = card.querySelector('[data-act="openAllDiags"]');
+        if (openAllBtn) {
+          openAllBtn.addEventListener("click", () => openLightbox(diagList, 0));
+        }
+        card.querySelectorAll(".ch-diag-card").forEach((el) => {
+          el.addEventListener("click", () => {
+            const idx = parseInt(el.dataset.diagIdx, 10) || 0;
+            openLightbox(diagList, idx);
+          });
         });
       }
 
@@ -383,7 +422,7 @@
       practice: "刷题练习",
       flashcard: "闪卡背题",
       mistakes: "错题与收藏",
-      gallery: "原卷与方舟设定集",
+      gallery: "课件图库、原卷与方舟画廊",
     };
     document.getElementById("pageHeading").textContent = titles[viewName] || "OOAD 学习站";
     document.getElementById("sidebar").classList.remove("open");
@@ -521,6 +560,12 @@
           <div class="answer-box ${ok ? "ok" : "err"}">
             <div class="answer-title">${ok ? "✅ 回答正确！" : `❌ 回答错误，正确答案是 ${q.answer}`}</div>
             <div>${formatRichText(q.explanation || `正确答案：${q.answer}`)}</div>
+            ${q.answerImage ? `
+              <div class="ans-img-wrap" id="qAnsImgClick">
+                <img src="${q.answerImage}" alt="解析参考图解" />
+                <div class="q-img-tip">🔍 点击放大查看课件图解</div>
+              </div>
+            ` : ""}
           </div>
         `;
       }
@@ -535,18 +580,25 @@
           <div class="answer-box ok">
             <div class="answer-title">📖 参考答案与解析</div>
             <div>${formatRichText(q.answer)}</div>
+            ${q.answerImage ? `
+              <div class="ans-img-wrap" id="qAnsImgClick">
+                <img src="${q.answerImage}" alt="参考答案图解" />
+                <div class="q-img-tip">🔍 点击放大查看课件标准参考图解</div>
+              </div>
+            ` : ""}
           </div>
         `;
       }
     }
 
-    // Inline Knowledge Point Drawer
+    // Inline Knowledge Point Drawer (now WITH chapter UML slide diagrams!)
     let kpHtml = "";
     if (ch) {
+      const chDiags = Array.isArray(ch.diagrams) ? ch.diagrams : [];
       kpHtml = `
         <div style="margin-top:14px;">
           <button class="btn-ghost-sm" id="btnToggleKp">
-            ${isKpOpen ? "🔼 收起对应课件知识点" : `💡 查看对应课件知识点（${ch.code} ${ch.title}）`}
+            ${isKpOpen ? "🔼 收起对应课件图解与知识点" : `💡 查看对应课件图解与知识点（${ch.code} ${ch.title}${chDiags.length ? ` · ${chDiags.length}图` : ""}）`}
           </button>
         </div>
       `;
@@ -560,6 +612,16 @@
                 <a class="pdf-link-btn" href="${ch.pdfAsset}" target="_blank" rel="noopener">📄 打开原版 PDF</a>
               </div>
             </div>
+            ${chDiags.length ? `
+              <div class="drawer-diag-strip">
+                ${chDiags.map((d, di) => `
+                  <div class="drawer-diag-item" data-drawer-diag="${di}" title="点击放大：${d.label}">
+                    <img src="${d.src}" alt="${d.label}" loading="lazy" />
+                    <span>${d.label}</span>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
             <ul class="kp-list">
               ${ch.points.map((pt) => `<li>${formatRichText(pt)}</li>`).join("")}
             </ul>
@@ -601,6 +663,22 @@
     if (imgClick) {
       imgClick.addEventListener("click", () => {
         openLightbox([{ src: q.image, label: `${q.paper} · 题目配图` }], 0);
+      });
+    }
+
+    const ansImgClick = document.getElementById("qAnsImgClick");
+    if (ansImgClick && q.answerImage) {
+      ansImgClick.addEventListener("click", () => {
+        openLightbox([{ src: q.answerImage, label: `${q.topic} · 课件标准参考图解` }], 0);
+      });
+    }
+
+    if (ch && Array.isArray(ch.diagrams) && ch.diagrams.length) {
+      stage.querySelectorAll(".drawer-diag-item").forEach((el) => {
+        el.addEventListener("click", () => {
+          const di = parseInt(el.dataset.drawerDiag, 10) || 0;
+          openLightbox(ch.diagrams, di);
+        });
       });
     }
 
@@ -824,7 +902,9 @@
     grid.innerHTML = "";
     active.images.forEach((img, idx) => {
       const item = document.createElement("div");
-      const kindCls = active.kind === "artbook" ? " is-artbook" : (active.kind === "kv" ? " is-kv" : "");
+      const kindCls = active.kind === "artbook"
+        ? " is-artbook"
+        : (active.kind === "diagram" ? " is-diagram" : (active.kind === "kv" ? " is-kv" : ""));
       item.className = "gallery-item" + kindCls;
       item.innerHTML = `
         <img src="${img.src}" alt="${img.label}" loading="lazy" />

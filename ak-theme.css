@@ -352,3 +352,167 @@ pre, code, .code-block {
   letter-spacing: 0.02em !important;
   line-height: 1.38 !important;
 }
+
+/* ===== OOAD VISUAL-FIRST SLIDE DIAGRAMS (INLINE PER CHAPTER + DRAWER + GALLERY) ===== */
+.chapter-diagrams-box {
+  margin: 16px 0 18px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(29, 91, 160, 0.30);
+}
+[data-theme="dark"] .chapter-diagrams-box {
+  background: rgba(12, 22, 36, 0.76);
+  border-color: rgba(124, 196, 250, 0.32);
+}
+.ch-diag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ch-diag-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--primary);
+  letter-spacing: 0.045em;
+}
+.ch-diag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+@media (max-width: 640px) {
+  .ch-diag-grid { grid-template-columns: 1fr; }
+}
+.ch-diag-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(29, 91, 160, 0.25);
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  display: flex;
+  flex-direction: column;
+}
+[data-theme="dark"] .ch-diag-card {
+  background: rgba(18, 28, 44, 0.94);
+  border-color: rgba(124, 196, 250, 0.28);
+}
+.ch-diag-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--primary);
+  box-shadow: 0 8px 22px rgba(29, 91, 160, 0.22);
+}
+.ch-diag-thumb {
+  position: relative;
+  background: #ffffff;
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(15, 29, 46, 0.08);
+}
+.ch-diag-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.ch-diag-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(15, 29, 46, 0.78);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.ch-diag-card:hover .ch-diag-zoom { opacity: 1; }
+.ch-diag-cap {
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ch-diag-name {
+  font-size: 12.8px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+}
+.ch-diag-src {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+/* Practice Drawer Compact Horizontal Diagram Strip */
+.drawer-diag-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+  margin: 12px 0 14px;
+}
+.drawer-diag-item {
+  background: #ffffff;
+  border: 1px solid rgba(29, 91, 160, 0.28);
+  border-radius: 7px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.drawer-diag-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+}
+.drawer-diag-item img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  display: block;
+  background: #ffffff;
+}
+.drawer-diag-item span {
+  display: block;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f1d2e;
+  background: #f1f5f9;
+  line-height: 1.4;
+}
+
+/* Reference Answer Diagram Box */
+.ans-img-wrap {
+  margin-top: 14px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(29, 91, 160, 0.30);
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+}
+.ans-img-wrap img {
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+}
+
+/* Gallery Slide Diagrams — Uncropped Full View */
+.gallery-item.is-diagram img {
+  height: 215px;
+  object-fit: contain;
+  background: #ffffff;
+  padding: 4px;
+}
